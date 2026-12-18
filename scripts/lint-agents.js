@@ -15,8 +15,9 @@ function exists(rel) { return fs.existsSync(path.join(repoRoot, rel)); }
 function read(rel) { return fs.readFileSync(path.join(repoRoot, rel), 'utf8'); }
 
 // 1. Check global files
-['AGENTS.md', 'AGENT.md.template'].forEach(f => {
-  if (!exists(f)) errors.push(`Missing required root file: ${f}`);
+// The canonical template lives in .github/agents/ (see AGENTS.md section 12).
+['AGENTS.md', '.github/agents/AGENT.md.template'].forEach(f => {
+  if (!exists(f)) errors.push(`Missing required file: ${f}`);
 });
 
 // 2. Basic structure checks for AGENTS.md if present

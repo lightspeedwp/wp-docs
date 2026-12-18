@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 -   Placeholder section for upcoming tagging taxonomy, link validator, validator schema enforcement.
 
+### Changed
+
+-   npm dev dependencies refreshed to patched versions (`npm audit fix`, `all-contributors-cli` 7.0.4): critical and high advisories cleared.
+-   `package-lock.json` re-resolved: the committed lockfile pinned jest 30.2.0 against `^29.7.0`, which made `npm ci` fail; it now matches `package.json` (jest 29.7.0). 18 moderate advisories remain in the jest 29 toolchain with no safe fix.
+-   CI Node.js runtime updated to 26 in the documentation quality, README validation, contributors and generated-catalogues workflows.
+-   `scripts/lint-agents.js` now checks the template at its documented location, `.github/agents/AGENT.md.template`.
+-   Security scan in `docs-quality.yml` matches credential shapes and secret-like assignments instead of the words token/password/secret, prints only file:line, and the PHP example check recognises "sanitisation" and `esc_` helpers.
+
 ### Planned
 
 -   Tagging taxonomy for AI & documentation assets.

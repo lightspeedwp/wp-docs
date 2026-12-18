@@ -23,7 +23,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '26'
           cache: 'npm'
 
       - name: Install dependencies
@@ -108,15 +108,46 @@ jobs:
         run: |
           echo "Scanning for potentially sensitive content..."
 
-          # Check for API keys, tokens, passwords
-          if grep -r -i "api[_-]key\|token\|password\|secret" --include="*.md" . | grep -v "EXAMPLE\|TODO\|PLACEHOLDER"; then
-            echo "❌ Potential sensitive content found"
-            exit 1
+          # Placeholder/benign markers are judged on the matched content only,
+          # never on the file path.
+          FILTER='example|placeholder|your[_-]|dummy|sample|fake|redacted|changeme|xxx|process\.env|getenv|os\.environ|env\[|secrets|_file[[:space:]]*:|\$\{'
+          filter_matches() {
+            awk -F: '{
+              content=$0; sub(/^[^:]+:[0-9]+:/, "", content);
+              if (tolower(content) ~ FILTER_RE) next;
+              print $1":"$2
+            }' FILTER_RE="$FILTER"
+          }
+
+          # Check for hard-coded credentials by their shape. Matching the bare
+          # words "token", "password" or "secret" flagged every security guide
+          # in this documentation repository instead of actual credentials.
+          if matches=$(grep -rEn --exclude-dir=node_modules --exclude-dir=.git --include="*.md" \
+            'gh[pousr]_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{82}|sk[_-](live|test|ant|proj)[_-][A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9]{20,}|npm_[0-9A-Za-z]{36}|AIza[0-9A-Za-z_-]{35}|AKIA[0-9A-Z]{16}|xox[baprs]-[0-9A-Za-z-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----' . \
+            | filter_matches); then
+            if [ -n "$matches" ]; then
+              echo "❌ Potential hard-coded credential found in:"
+              printf '%s\n' "$matches"
+              exit 1
+            fi
+          fi
+
+          # Check for literal values assigned to secret-looking keys in examples
+          if matches=$(grep -rEn -i --exclude-dir=node_modules --exclude-dir=.git --include="*.md" \
+            "(api[_-]?key|password|passwd|secret|token|private[_-]?key)[A-Za-z0-9_-]*[[:space:]]*[:=][[:space:]]*[\"']?[A-Za-z0-9_./+=-]{12,}[\"']?" . \
+            | filter_matches); then
+            if [ -n "$matches" ]; then
+              echo "❌ Potential hard-coded secret in an example at:"
+              printf '%s\n' "$matches"
+              exit 1
+            fi
           fi
 
           # Check for unsafe code examples (SQL injection, XSS)
-          if grep -r "\$_GET\|\$_POST" --include="*.md" . | grep -v "sanitize\|escape\|validate"; then
-            echo "❌ Potentially unsafe PHP code examples found"
+          if matches=$(grep -rn --exclude-dir=node_modules --exclude-dir=.git --include="*.md" '\$_GET\|\$_POST\|\$_REQUEST\|\$_COOKIE' . \
+            | grep -viE 'saniti[sz]|escape|esc_|validat'); then
+            echo "❌ Potentially unsafe PHP code examples found at:"
+            printf '%s\n' "$matches" | cut -d: -f1,2
             exit 1
           fi
 
@@ -134,7 +165,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '26'
 
       - name: Validate frontmatter structure
         run: |
