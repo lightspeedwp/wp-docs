@@ -110,13 +110,12 @@ jobs:
 
           # Placeholder/benign markers are judged on the matched content only,
           # never on the file path.
-          FILTER='example|placeholder|your[_-]|dummy|sample|fake|redacted|changeme|xxx|process\.env|getenv|os\.environ|env\[|secrets|_file[[:space:]]*:|\$\{'
           filter_matches() {
             awk -F: '{
-              content=$0; sub(/^[^:]+:[0-9]+:/, "", content);
-              if (tolower(content) ~ FILTER_RE) next;
+              content=tolower($0); sub(/^[^:]+:[0-9]+:/, "", content);
+              if (content ~ /example|placeholder|your[_-]|dummy|sample|fake|redacted|changeme|xxx|process\.env|getenv|os\.environ|env\[|secrets|_file[[:space:]]*:|\$\{/) next;
               print $1":"$2
-            }' FILTER_RE="$FILTER"
+            }'
           }
 
           # Check for hard-coded credentials by their shape. Matching the bare
