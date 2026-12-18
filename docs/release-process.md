@@ -28,7 +28,7 @@ Before cutting a release:
 -   [ ] All planned changes merged to `main` branch
 -   [ ] `CHANGELOG.md` `[Unreleased]` section populated with changes
 -   [ ] Quality gates validated:
-    -   [ ] No placeholder links (`REPONAME`, `repo-name`)
+    -   [ ] No placeholder links (repository or organisation placeholder names)
     -   [ ] UK English normalisation applied (`npm run lang:en-gb:apply`)
     -   [ ] Generated catalogues updated (`npm run build`)
     -   [ ] Agent persona structure validated (if linter exists)
